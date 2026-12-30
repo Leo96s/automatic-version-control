@@ -30,6 +30,8 @@ Um workflow do GitHub Actions (`.github/workflows/versioning.yml`) corre em cada
 | `chore(release): ...` (commits do próprio bot) | ignorado |
 | Sem prefixo reconhecido | ignorado |
 
+A última versão é procurada só entre etiquetas `vX.Y.Z` (ou `X.Y.Z`). Outras etiquetas do repositório, por exemplo as de uma aplicação com versões próprias (`desktop-v1.0.0`), são ignoradas.
+
 Depois de calcular a nova versão, o workflow:
 
 1. Cria a tag `vX.Y.Z` no commit correspondente
