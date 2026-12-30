@@ -1,2 +1,2 @@
-## v2.12.1 - 2026-09-21
-* fix(security): resolve the security checklist's own findings
+## v2.12.2 - 2026-12-30
+* fix(versioning): ignore the tags of other products
