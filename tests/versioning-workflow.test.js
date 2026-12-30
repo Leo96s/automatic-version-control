@@ -117,3 +117,36 @@ test("replayed tags keep their original commit while the release commit contains
   assert.equal(git(root, ["rev-parse", "v0.1.1"]), intermediateCommit);
   assert.equal(git(root, ["rev-parse", "v0.1.2"]), git(root, ["rev-parse", "HEAD~1"]));
 });
+
+test("the latest version ignores the tags of other products in the same repository", (t) => {
+  const workflow = fs.readFileSync(workflowPath, "utf8");
+  const step = workflow.match(/- name: Get latest tag\s*\r?\n\s*run: \|\r?\n(?<body>[\s\S]*?)(?=\r?\n\s*- name:)/);
+  assert.ok(step?.groups, "the workflow must read the latest tag");
+
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "automatic-version-control-latest-tag-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  git(root, ["init", "--quiet"]);
+  const environment = path.join(root, "github-env");
+  const latest = () => {
+    fs.writeFileSync(environment, "");
+    execFileSync("bash", ["-e", "-c", step.groups.body], { cwd: root, env: { ...process.env, GITHUB_ENV: environment } });
+    return fs.readFileSync(environment, "utf8").trim();
+  };
+  const next = (tag) => {
+    fs.writeFileSync(path.join(root, "file.txt"), `${tag}\n`);
+    git(root, ["add", "--", "file.txt"]);
+    commit(root, "fix: change");
+    git(root, ["tag", tag]);
+  };
+
+  // Another product of the repository, with versions and tags of its own.
+  next("desktop-v9.0.0");
+  assert.equal(latest(), "latest_tag=none");
+  next("v1.2.3");
+  next("desktop-v9.1.0");
+  assert.equal(latest(), "latest_tag=v1.2.3");
+  // Tags without the "v", from before this workflow, still count.
+  next("1.3.0");
+  next("nightly");
+  assert.equal(latest(), "latest_tag=1.3.0");
+});
